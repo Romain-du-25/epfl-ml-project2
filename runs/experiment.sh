@@ -34,7 +34,7 @@ $LAUNCH scripts.base_train $SEP \
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1" \
+    --mixture="gsm8k:4,mbpp:8,tinygsm:1,metamathqa:4" --load-optimizer 0 \
     --device-batch-size=32 --val-every=0 --save-every=100 --run=$WANDB_RUN
 
 mkdir -p results
