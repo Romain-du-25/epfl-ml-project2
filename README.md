@@ -1,3 +1,47 @@
+# Group 178 - CS-433 Project 2: math and code LM under a compute budget
+
+Authors (team IDs): 310610, 433707, 377097. The original course README follows below the line.
+
+## Final model
+
+- Base: nanochat d12 (110.1M scaling parameters), pretrained from scratch on FineMath 0.6 / CodeParrot 0.4, 32 tokens per parameter (6,720 steps, global batch 512).
+- Post-training: SFT only (`gsm8k:4,mbpp:8,tinygsm:1,metamathqa:4`, 522 steps, fresh optimizer), no RL.
+- Validation score **32.03** (arithmetic 26.50, gsm8k_easy 36.73, python_math 60.50, mbpp_easy 4.40).
+- Compute: C_pretrain 2.726e18 + C_SFT 2.118e17 + C_RL 0 = 2.938e18 FLOPs (**97.94 %** of B = 3e18). Declared C_data = 0.
+
+## Reproduce
+
+```bash
+uv sync --extra gpu            # or: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
+bash runs/experiment.sh        # data -> tokenizer -> pretraining -> SFT -> evaluation -> submission package
+```
+
+`runs/experiment.sh` is the single entry point (about 7 h on one L40S). Switches: `SKIP_ENV=1`, `SKIP_DATA=1`, `NPROC=<gpus>`.
+A from-scratch rebuild (fresh clone, empty data directory, no manual step) reproduced the compute ledger exactly and scored 31.02; repeats of the same SFT recipe range from 29.80 to 33.88 on validation (GPU training is not bit-wise deterministic).
+
+## Submission package (checkpoint)
+
+The submission folder (`submission/`, about 660 MB compressed) is not stored in git because the checkpoint exceeds GitHub's 100 MB file limit.
+Download it from the release of tag `final-g178`:
+
+https://github.com/Romain-du-25/epfl-ml-project2/releases/tag/final-g178
+
+```bash
+tar -xzf submission_g178.tar.gz
+sha256sum submission_g178.tar.gz   # c79a8d7536b2b5b09579d1576b196134c7ea42bcbb271e182cab6f3a0c56b051
+python -m scripts.evaluate --submission submission/
+```
+
+The folder contains the policy checkpoint (step 522) and tokenizer, `data_card.json`, `data_manifest.json`, `experiment.sh` (identical to `runs/experiment.sh`) and `submission.json`.
+
+## Repository layout
+
+- `runs/experiment.sh`: final runner.
+- `runs/ablations/`: job scripts and result JSONs of the SFT repeats, data-selection and optimizer ablations reported in the appendix.
+- Course files marked "do not change" (`nanochat/`, `scripts/`, `tasks/`, `solvers/`, `data/val/`, ...) are unmodified.
+
+---
+
 # CS-433 Project 2, Option A: Compute-Limited LLM Training for Math & Code
 
 You get a fixed compute budget, counted in FLOPs, and an empty model. With that budget you train a small
